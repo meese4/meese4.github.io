@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meese Engine</title>
+  <link rel="icon" href="files/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: oklch(0.10 0.015 240);
+      --bg2: oklch(0.13 0.018 240);
+      --bg3: oklch(0.16 0.020 240);
+      --border: oklch(0.22 0.025 240);
+      --accent: oklch(0.75 0.18 200);
+      --accent2: oklch(0.75 0.18 260);
+      --text: oklch(0.92 0.010 240);
+      --muted: oklch(0.55 0.015 240);
+      --pixel: 'Press Start 2P', monospace;
+      --body: 'Outfit', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* Navbar */
+    #navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2.5rem;
+      height: 60px;
+      background: oklch(0.10 0.015 240 / 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      transition: background 0.3s;
+    }
+    .nav-logo {
+      font-family: var(--pixel);
+      font-size: 0.65rem;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      text-decoration: none;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .nav-logo img { width: 24px; height: 24px; image-rendering: pixelated; }
+    .nav-links {
+      display: flex; align-items: center; gap: 2rem;
+      list-style: none;
+    }
+    .nav-links a {
+      font-family: var(--body); font-size: 0.85rem; font-weight: 500;
+      color: var(--muted); text-decoration: none; letter-spacing: 0.04em;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-links a.active { color: var(--accent); }
+    .nav-social {
+      display: flex; gap: 0.8rem; align-items: center;
+    }
+    .nav-social a {
+      display: flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--muted); text-decoration: none;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .nav-social a:hover { color: var(--accent); border-color: var(--accent); background: oklch(0.75 0.18 200 / 0.08); }
+    .nav-social svg { width: 16px; height: 16px; fill: currentColor; }
+
+    /* Hero */
+    #hero {
+      position: relative; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background: url('files/hero_background.jpg') center/cover no-repeat;
+      transform-origin: center;
+      animation: heroZoom 20s ease-in-out infinite alternate;
+    }
+    @keyframes heroZoom {
+      from { transform: scale(1); }
+      to   { transform: scale(1.08); }
+    }
+    .hero-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom,
+        oklch(0.10 0.015 240 / 0.55) 0%,
+        oklch(0.10 0.015 240 / 0.70) 50%,
+        oklch(0.10 0.015 240 / 0.95) 100%);
+    }
+    .hero-content {
+      position: relative; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; gap: 1.5rem;
+      padding: 0 1.5rem;
+      animation: heroFadeUp 1s ease both;
+    }
+    @keyframes heroFadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .hero-title {
+      font-family: var(--pixel); font-size: clamp(1.6rem, 5vw, 3.2rem);
+      color: #fff; line-height: 1.4; letter-spacing: -0.01em;
+      text-shadow: 0 0 40px oklch(0.75 0.18 200 / 0.5);
+      animation: heroFadeUp 1s 0.2s ease both;
+    }
+    .hero-title span { color: var(--accent); }
+    .hero-desc {
+      font-size: 1.05rem; color: oklch(0.75 0.015 240); max-width: 500px;
+      font-weight: 400; line-height: 1.7;
+      animation: heroFadeUp 1s 0.35s ease both;
+    }
+    .hero-buttons {
+      display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+      animation: heroFadeUp 1s 0.5s ease both;
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 0.75rem 1.6rem; border-radius: 6px; font-family: var(--body);
+      font-size: 0.9rem; font-weight: 600; text-decoration: none; cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+      border: none;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: var(--accent); color: oklch(0.10 0.015 240);
+      box-shadow: 0 4px 24px oklch(0.75 0.18 200 / 0.35);
+    }
+    .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 8px 32px oklch(0.75 0.18 200 / 0.5); }
+    .btn-outline {
+      background: transparent; color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Floating voxel cubes */
+    .voxel-float {
+      position: absolute; width: 14px; height: 14px;
+      border: 1.5px solid oklch(0.75 0.18 200 / 0.35);
+      background: oklch(0.75 0.18 200 / 0.05);
+      animation: voxelFloat linear infinite;
+    }
+    @keyframes voxelFloat {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 0.6; }
+      50%  { opacity: 0.3; }
+      100% { transform: translateY(-120px) rotate(45deg); opacity: 0; }
+    }
+    .hero-scroll {
+      position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      color: var(--muted); font-size: 0.7rem; letter-spacing: 0.1em;
+      animation: bounce 2s ease-in-out infinite;
+    }
+    @keyframes bounce {
+      0%,100% { transform: translateX(-50%) translateY(0); }
+      50%      { transform: translateX(-50%) translateY(6px); }
+    }
+
+    /* Sections */
+    section { padding: 5rem 0; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 0 2rem; }
+    .section-header { text-align: center; margin-bottom: 3.5rem; }
+    .section-title {
+      font-family: var(--pixel); font-size: clamp(0.9rem, 2.5vw, 1.3rem);
+      color: var(--text); line-height: 1.5;
+    }
+    .section-divider {
+      width: 48px; height: 3px;
+      background: var(--accent);
+      margin: 1rem auto 0;
+    }
+
+    /* Downloads */
+    #downloads { background: var(--bg2); }
+    .download-card {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 12px; padding: 2rem; margin-bottom: 2rem;
+      position: relative; overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .download-card:hover { border-color: oklch(0.75 0.18 200 / 0.4); transform: translateY(-2px); }
+    .download-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .dl-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;
+    }
+    .dl-title {
+      font-family: var(--pixel); font-size: 0.7rem; color: var(--text);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .dl-badge {
+      font-family: var(--body); font-size: 0.7rem; font-weight: 600;
+      padding: 3px 10px; border-radius: 20px;
+      background: oklch(0.75 0.18 200 / 0.15); color: var(--accent);
+      border: 1px solid oklch(0.75 0.18 200 / 0.3);
+    }
+    .dl-size { font-size: 0.8rem; color: var(--muted); }
+
+    .instructions-tabs {
+      display: flex; gap: 0; margin-bottom: 0; border-radius: 8px 8px 0 0; overflow: hidden;
+      border: 1px solid var(--border); border-bottom: none; width: fit-content;
+    }
+    .tab-btn {
+      font-family: var(--body); font-size: 0.85rem; font-weight: 600;
+      padding: 0.6rem 1.4rem; cursor: pointer; border: none;
+      background: var(--bg); color: var(--muted);
+      transition: background 0.2s, color 0.2s;
+    }
+    .tab-btn.active { background: var(--bg3); color: var(--accent); }
+    .tab-btn:not(:last-child) { border-right: 1px solid var(--border); }
+
+    .instructions-panel {
+      border: 1px solid var(--border); border-radius: 0 8px 8px 8px;
+      background: var(--bg); padding: 1.5rem; display: none;
+    }
+    .instructions-panel.active { display: block; }
+    .step-list { list-style: none; display: flex; flex-direction: column; gap: 0.9rem; }
+    .step-list li {
+      display: flex; gap: 1rem; align-items: flex-start;
+      font-size: 0.9rem; color: oklch(0.75 0.010 240);
+    }
+    .step-num {
+      flex-shrink: 0; width: 24px; height: 24px; border-radius: 4px;
+      background: oklch(0.75 0.18 200 / 0.15); color: var(--accent);
+      font-family: var(--pixel); font-size: 0.45rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-list a { color: var(--accent); text-decoration: none; }
+    .step-list a:hover { text-decoration: underline; }
+    .step-note {
+      margin-top: 1rem; padding: 0.75rem 1rem;
+      background: oklch(0.75 0.18 260 / 0.08); border-left: 3px solid var(--accent2);
+      border-radius: 0 6px 6px 0; font-size: 0.82rem; color: var(--muted);
+    }
+
+    /* Gallery */
+    #gallery { background: var(--bg); }
+    .gallery-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;
+    }
+    .gallery-item {
+      position: relative; aspect-ratio: 16/9; overflow: hidden; border-radius: 8px;
+      border: 1px solid var(--border); cursor: pointer;
+      background: var(--bg3);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .gallery-item:hover { transform: scale(1.02); border-color: oklch(0.75 0.18 200 / 0.5); }
+    .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gallery-placeholder {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 0.5rem;
+      background: repeating-linear-gradient(
+        45deg,
+        var(--bg3) 0px, var(--bg3) 8px,
+        var(--bg2) 8px, var(--bg2) 16px
+      );
+      color: var(--muted); font-size: 0.75rem; font-family: monospace;
+      text-align: center; padding: 1rem;
+    }
+
+    /* Changelog */
+    #changelog { background: var(--bg2); }
+    .changelog-entry {
+      display: grid; grid-template-columns: 140px 1fr; gap: 2rem;
+      padding: 1.5rem 0; border-bottom: 1px solid var(--border);
+      animation: fadeInUp 0.4s ease both;
+    }
+    .changelog-entry:last-child { border-bottom: none; }
+    .cl-meta { }
+    .cl-version {
+      font-family: var(--pixel); font-size: 0.6rem; color: var(--accent); margin-bottom: 4px;
+    }
+    .cl-date { font-size: 0.78rem; color: var(--muted); }
+    .cl-body { }
+    .cl-body h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; }
+    .cl-changes { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .cl-changes li {
+      font-size: 0.85rem; color: oklch(0.70 0.010 240);
+      padding-left: 1rem; position: relative;
+    }
+    .cl-changes li::before {
+      content: ''; position: absolute; left: 0; top: 0.55em;
+      width: 5px; height: 5px; background: var(--accent); border-radius: 1px;
+    }
+    .cl-tag {
+      display: inline-block; font-size: 0.65rem; font-weight: 700;
+      padding: 1px 7px; border-radius: 3px; margin-left: 6px; vertical-align: middle;
+    }
+    .cl-tag.new    { background: oklch(0.75 0.18 145 / 0.2); color: oklch(0.75 0.18 145); }
+    .cl-tag.fix    { background: oklch(0.75 0.18 30 / 0.2);  color: oklch(0.75 0.18 30); }
+    .cl-tag.change { background: oklch(0.75 0.18 260 / 0.2); color: oklch(0.75 0.18 260); }
+
+    /* FAQ */
+    #faq { background: var(--bg); }
+    .faq-list { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 0.6rem; }
+    .faq-item {
+      border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .faq-item.open { border-color: oklch(0.75 0.18 200 / 0.4); }
+    .faq-q {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 1rem 1.2rem; background: var(--bg2);
+      font-size: 0.92rem; font-weight: 600; cursor: pointer; border: none; color: var(--text);
+      text-align: left; gap: 1rem;
+      transition: background 0.2s;
+    }
+    .faq-q:hover { background: var(--bg3); }
+    .faq-icon { flex-shrink: 0; transition: transform 0.25s; font-size: 1rem; color: var(--accent); }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+    .faq-a {
+      max-height: 0; overflow: hidden; transition: max-height 0.3s ease, padding 0.3s;
+      background: var(--bg); font-size: 0.875rem; color: var(--muted); padding: 0 1.2rem;
+    }
+    .faq-item.open .faq-a { max-height: 300px; padding: 1rem 1.2rem; }
+
+    /* Credits */
+    #credits { background: var(--bg2); }
+    .credits-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem;
+    }
+    .credit-card {
+      background: var(--bg3); border: 1px solid var(--border); border-radius: 10px;
+      padding: 1.5rem; text-align: center;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .credit-card:hover { border-color: oklch(0.75 0.18 200 / 0.4); transform: translateY(-3px); }
+    .credit-avatar {
+      width: 56px; height: 56px; border-radius: 8px; margin: 0 auto 0.8rem;
+      background: var(--bg); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--pixel); font-size: 0.9rem; color: var(--accent);
+    }
+    .credit-name { font-weight: 700; font-size: 0.95rem; margin-bottom: 3px; }
+    .credit-role { font-size: 0.78rem; color: var(--accent); font-weight: 500; margin-bottom: 0.4rem; }
+    .credit-note { font-size: 0.78rem; color: var(--muted); margin-bottom: 0.75rem; }
+    .credit-links { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
+    .credit-link {
+      font-size: 0.72rem; font-weight: 600; padding: 3px 10px; border-radius: 20px;
+      border: 1px solid var(--border); color: var(--muted); text-decoration: none;
+      transition: color 0.2s, border-color 0.2s;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .credit-link:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* Footer */
+    footer {
+      background: var(--bg); border-top: 1px solid var(--border);
+      padding: 2.5rem 0; text-align: center;
+    }
+    .footer-inner { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+    .footer-logo {
+      font-family: var(--pixel); font-size: 0.6rem; color: var(--muted);
+    }
+    .footer-social { display: flex; gap: 1rem; }
+    .footer-social a {
+      color: var(--muted); text-decoration: none; font-size: 0.82rem;
+      transition: color 0.2s;
+    }
+    .footer-social a:hover { color: var(--accent); }
+    .footer-copy { font-size: 0.78rem; color: oklch(0.38 0.01 240); }
+
+    /* Fade in on scroll */
+    .reveal {
+      opacity: 0; transform: translateY(20px);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Lightbox */
+    #lightbox {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: oklch(0 0 0 / 0.92); align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 90vw; max-height: 85vh; border-radius: 8px; }
+
+    /* Responsive layout */
+    @media (max-width: 700px) {
+      .nav-links { display: none; }
+      .changelog-entry { grid-template-columns: 1fr; gap: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav id="navbar">
+  <a class="nav-logo" href="#hero">
+    <img src="files/favicon.png" alt="logo" />
+    MEESE ENGINE
+  </a>
+  <ul class="nav-links">
+    <li><a href="#hero" class="active">Home</a></li>
+    <li><a href="#downloads">Downloads</a></li>
+    <li><a href="#gallery">Gallery</a></li>
+    <li><a href="#changelog">Changelog</a></li>
+    <li><a href="#faq">FAQ</a></li>
+    <li><a href="#credits">Credits</a></li>
+  </ul>
+  <div class="nav-social">
+    <!-- Discord -->
+    <a href="https://discord.gg/meeseengine" title="Discord" aria-label="Discord">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+    </a>
+    <!-- X/Twitter -->
+    <a href="https://x.com/meesedev" title="X" aria-label="X">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.253 5.622 5.911-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+    </a>
+    <!-- YouTube -->
+    <a href="https://www.youtube.com/@meesedev" title="YouTube" aria-label="YouTube">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+    </a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-overlay"></div>
+
+  <!-- Floating voxels. Negative delays start them mid-cycle immediately. -->
+  <div class="voxel-float" style="left:5%;bottom:18%;animation-duration:7s;animation-delay:-1s;width:12px;height:12px;"></div>
+  <div class="voxel-float" style="left:12%;bottom:20%;animation-duration:6s;animation-delay:-2s;"></div>
+  <div class="voxel-float" style="left:20%;bottom:8%;animation-duration:9s;animation-delay:-4s;width:7px;height:7px;"></div>
+  <div class="voxel-float" style="left:28%;bottom:10%;animation-duration:8s;animation-delay:-5s;width:8px;height:8px;"></div>
+  <div class="voxel-float" style="left:38%;bottom:22%;animation-duration:6.5s;animation-delay:-3s;width:10px;height:10px;"></div>
+  <div class="voxel-float" style="left:48%;bottom:8%;animation-duration:10s;animation-delay:-6s;width:6px;height:6px;"></div>
+  <div class="voxel-float" style="left:55%;bottom:12%;animation-duration:5s;animation-delay:-1s;"></div>
+  <div class="voxel-float" style="left:63%;bottom:30%;animation-duration:8s;animation-delay:-2.5s;width:9px;height:9px;"></div>
+  <div class="voxel-float" style="right:32%;bottom:15%;animation-duration:9s;animation-delay:-7s;width:6px;height:6px;"></div>
+  <div class="voxel-float" style="right:22%;bottom:10%;animation-duration:7.5s;animation-delay:-4s;width:11px;height:11px;"></div>
+  <div class="voxel-float" style="right:15%;bottom:25%;animation-duration:7s;animation-delay:-3s;width:10px;height:10px;"></div>
+  <div class="voxel-float" style="right:7%;bottom:18%;animation-duration:6s;animation-delay:-1.5s;width:8px;height:8px;"></div>
+  <div class="voxel-float" style="left:42%;bottom:35%;animation-duration:11s;animation-delay:-8s;width:5px;height:5px;"></div>
+  <div class="voxel-float" style="right:40%;bottom:28%;animation-duration:9.5s;animation-delay:-5s;width:7px;height:7px;"></div>
+  <div class="voxel-float" style="left:75%;bottom:14%;animation-duration:6s;animation-delay:-3.5s;width:13px;height:13px;"></div>
+
+  <div class="hero-content">
+    <h1 class="hero-title">MEESE<br/><span>ENGINE</span></h1>
+    <p class="hero-desc">An open-world voxel game built for the GameCube.</p>
+    <div class="hero-buttons">
+      <a class="btn btn-primary" href="#downloads">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 4v-2h14v2H5z"/></svg>
+        Download
+      </a>
+      <a class="btn btn-outline" href="#gallery">View Gallery</a>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
+    SCROLL
+  </div>
+</section>
+
+<!-- Downloads -->
+<section id="downloads">
+  <div class="container">
+    <div class="section-header reveal">
+      <h2 class="section-title">Downloads</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <!-- Download card -->
+    <div class="download-card reveal">
+      <div class="dl-header">
+        <div class="dl-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent)"><path d="M20 6h-2.18c.07-.44.18-.88.18-1a3 3 0 0 0-6 0c0 .12.11.56.18 1H10C8.9 6 8 6.9 8 8v12c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-5-1a1 1 0 0 1 1 1c0 .12-.11.56-.18 1h-1.64C14.11 6.56 14 6.12 14 6a1 1 0 0 1 1-1zm2 11h-4v-2h4v2zm1-4H11v-2h7v2z"/></svg>
+          Meese Engine indev-v0.1-gcn
+          <span class="dl-badge">Latest</span>
+        </div>
+        <span class="dl-size">.zip archive</span>
+      </div>
+      <a class="btn btn-primary" href="#" download style="margin-bottom:1.5rem;width:fit-content;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 4v-2h14v2H5z"/></svg>
+        Download meese_engine_indev-v0.1-gcn.zip
+      </a>
+
+      <!-- Tabs -->
+      <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.75rem;font-weight:600;">Setup Instructions:</p>
+      <div class="instructions-tabs">
+        <button class="tab-btn active" onclick="switchTab('gamecube')">🟣 GameCube</button>
+        <button class="tab-btn" onclick="switchTab('dolphin')">🐬 Dolphin Emulator</button>
+      </div>
+
+      <div id="tab-gamecube" class="instructions-panel active">
+        <ol class="step-list">
+          <li>
+            <span class="step-num">1</span>
+            <span>You will need a <a href="https://www.gc-forever.com/wiki/index.php?title=Category:Modchips" target="_blank">modded GameCube</a> with <a href="https://github.com/emukidid/swiss-gc" target="_blank">Swiss</a> installed.</span>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <span>Download and extract <code style="background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:0.85em;">meese_engine_indev-v0.1-gcn.zip</code>.</span>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <span>Copy <code style="background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:0.85em;">game.dol</code> to your GameCube's SD card or USB drive. Place it in the root or <code style="background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:0.85em;">/games/</code> directory.</span>
+          </li>
+          <li>
+            <span class="step-num">4</span>
+            <span>Boot your GameCube into Swiss and run <code style="background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:0.85em;">game.dol</code>.</span>
+          </li>
+          <li>
+            <span class="step-num">5</span>
+            <span>Use a standard GameCube controller. The full button mapping is in the in-game pause menu and <code style="background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:0.85em;">readme.txt</code>.</span>
+          </li>
+        </ol>
+      </div>
+
+      <div id="tab-dolphin" class="instructions-panel">
+        <ol class="step-list">
+          <li>
+            <span class="step-num">1</span>
+            <span>Download and install <a href="https://dolphin-emu.org/download/" target="_blank">Dolphin Emulator</a>.</span>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <span>Download and extract <code style="background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:0.85em;">meese_engine_indev-v0.1-gcn.zip</code>.</span>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <span>Run Dolphin Emulator and open <code style="background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:0.85em;">game.dol</code> from the extracted directory.</span>
+          </li>
+        </ol>
+        <div class="step-note">⚠️ If you receive an error during gameplay, click on <strong>Ignore for this session</strong>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Gallery -->
+<section id="gallery">
+  <div class="container">
+    <div class="section-header reveal">
+      <h2 class="section-title">Gallery</h2>
+      <div class="section-divider"></div>
+    </div>
+    <div class="gallery-grid">
+      <div class="gallery-item reveal" onclick="openLightbox(this)">
+        <img src="files/gallery0.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.05s" onclick="openLightbox(this)"">
+        <img src="files/gallery1.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.1s" onclick="openLightbox(this)">
+        <img src="files/gallery2.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.15s" onclick="openLightbox(this)">
+        <img src="files/gallery3.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.2s" onclick="openLightbox(this)">
+        <img src="files/gallery4.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.25s" onclick="openLightbox(this)">
+        <img src="files/gallery5.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.3s" onclick="openLightbox(this)">
+        <img src="files/gallery6.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.35s" onclick="openLightbox(this)">
+        <img src="files/gallery7.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.4s" onclick="openLightbox(this)">
+        <img src="files/gallery8.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.45s" onclick="openLightbox(this)">
+        <img src="files/gallery9.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.5s" onclick="openLightbox(this)">
+        <img src="files/gallery10.png" />
+      </div>
+      <div class="gallery-item reveal" style="transition-delay:0.55s" onclick="openLightbox(this)">
+        <img src="files/gallery11.png" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Changelog -->
+<section id="changelog">
+  <div class="container">
+    <div class="section-header reveal">
+      <h2 class="section-title">Changelog</h2>
+      <div class="section-divider"></div>
+    </div>
+
+    <div class="changelog-entry reveal">
+      <div class="cl-meta">
+        <div class="cl-version">indev-v0.1</div>
+        <div class="cl-date">Nov 2024</div>
+      </div>
+      <div class="cl-body">
+        <h4>First Indev</h4>
+        <ul class="cl-changes">
+          <li>Basic voxel world demo for the GameCube <span class="cl-tag new">New</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="container">
+    <div class="section-header reveal">
+      <h2 class="section-title">FAQ</h2>
+      <div class="section-divider"></div>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item reveal">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Is Meese Engine free?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">Yes, Meese Engine is a free homebrew project. Download it, play it, and share it freely. Just don't resell it.</div>
+      </div>
+      <div class="faq-item reveal" style="transition-delay:0.05s">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Do I need a modded GameCube?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">To run on real hardware, yes, your GameCube needs to be modded with Swiss installed. Alternatively, you can play on PC using Dolphin Emulator.</div>
+      </div>
+      <div class="faq-item reveal" style="transition-delay:0.1s">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Can I play with Minecraft textures?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">Yes, run <code style="background:var(--bg3);padding:1px 5px;border-radius:3px;font-size:0.85em;">texture_pack_patcher.exe</code> to patch the game with your desired textures. Official Minecraft textures are not provided. You must bring your own copy of Minecraft's assets.</div>
+      </div>
+      <div class="faq-item reveal" style="transition-delay:0.15s">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Will this be a full port of Minecraft Beta?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">Only a subset of Minecraft Beta. Long term, the game will diverge in a different direction. You can already see some divergence in the game's enhanced graphics.</div>
+      </div>
+      <div class="faq-item reveal" style="transition-delay:0.2s">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Can I play with a keyboard and mouse?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">On Dolphin, you can map controls to keyboard and mouse via the controller settings.</div>
+      </div>
+      <div class="faq-item reveal" style="transition-delay:0.25s">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          Will there be multiplayer?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">Multiplayer is on the roadmap for a future version.</div>
+      </div>
+      <div class="faq-item reveal" style="transition-delay:0.3s">
+        <button class="faq-q" onclick="toggleFaq(this)">
+          How do I report bugs?
+          <span class="faq-icon">+</span>
+        </button>
+        <div class="faq-a">Join the Discord server. There is a dedicated channel for bug reports.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Credits -->
+<section id="credits">
+  <div class="container">
+    <div class="section-header reveal">
+      <h2 class="section-title">Credits</h2>
+      <div class="section-divider"></div>
+    </div>
+    <div class="credits-grid">
+      <div class="credit-card reveal">
+        <div class="credit-avatar" style="padding:0;overflow:hidden;">
+          <img src="files/favicon.png" alt="avatar" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated;" />
+        </div>
+        <div class="credit-name">Meese</div>
+        <div class="credit-role">Lead Developer</div>
+        <div class="credit-note"></div>
+        <div class="credit-links">
+          <a class="credit-link" href="https://x.com/meesedev" target="_blank">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.253 5.622 5.911-5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            X
+          </a>
+          <a class="credit-link" href="https://www.youtube.com/@meesedev" target="_blank">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"></path></svg>
+            YouTube
+          </a>
+        </div>
+      </div>
+      <div class="credit-card reveal" style="transition-delay:0.1s">
+        <div class="credit-avatar" style="padding:0;overflow:hidden;">
+          <img src="https://avatars.githubusercontent.com/u/23031327" alt="avatar" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated;" />
+        </div>
+        <div class="credit-name">Pixel Brush</div>
+        <div class="credit-role">Texture Artist</div>
+        <div class="credit-note"><strong>LibreProg</strong> Texture Pack</div>
+        <div class="credit-links">
+          <a class="credit-link" href="https://github.com/OfficialPixelBrush" target="_blank">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            GitHub
+          </a>
+        </div>
+      </div>
+      <div class="credit-card reveal" style="transition-delay:0.2s">
+        <div class="credit-avatar" style="padding:0;overflow:hidden;">
+          <img src="https://avatars.githubusercontent.com/u/554978" alt="avatar" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated;" />
+        </div>
+        <div class="credit-name">Extrems</div>
+        <div class="credit-role">GameCube Homebrew SDK</div>
+        <div class="credit-note">libogc2</div>
+        <div class="credit-links">
+          <a class="credit-link" href="https://github.com/Extrems/" target="_blank">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            GitHub
+          </a>
+        </div>
+        <div class="credit-links">
+          <a class="credit-link" href="https://www.extremscorner.org/" target="_blank">
+            Website
+          </a>
+        </div>
+      </div>
+      <div class="credit-card reveal" style="transition-delay:0.3s">
+        <div class="credit-avatar">♪</div>
+        <div class="credit-name">freesound.org</div>
+        <div class="credit-role">Sound Effects</div>
+      </div>
+    </div>
+    <p style="text-align:center;font-size:0.82rem;color:var(--muted);margin-top:2.5rem;" class="reveal">
+      Built using the libogc2 and the devkitPPC toolchain. Special thanks to the Dolphin Emulator team and the GameCube homebrew community.
+    </p>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <span class="footer-logo">MEESE ENGINE</span>
+      <div class="footer-social">
+        <a href="https://discord.gg/meeseengine">Discord</a>
+        <a href="https://x.com/meesedev">X</a>
+        <a href="https://www.youtube.com/@meesedev">YouTube</a>
+      </div>
+      <span class="footer-copy">© 2026 Meese Engine Project. Not affiliated with Nintendo or Mojang.</span>
+    </div>
+  </div>
+</footer>
+
+<!-- Lightbox -->
+<div id="lightbox" onclick="closeLightbox()">
+  <img id="lightbox-img" src="" alt="" />
+</div>
+
+<script>
+  // Tabs
+  function switchTab(id) {
+    document.querySelectorAll('.instructions-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  // FAQ
+  function toggleFaq(btn) {
+    const item = btn.closest('.faq-item');
+    const isOpen = item.classList.contains('open');
+    document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+    if (!isOpen) item.classList.add('open');
+  }
+
+  // Lightbox
+  function openLightbox(el) {
+    const img = el.querySelector('img');
+    if (!img) return;
+    document.getElementById('lightbox-img').src = img.src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Active nav link
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-links a');
+  window.addEventListener('scroll', () => {
+    let cur = '';
+    sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) cur = s.id; });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
+    });
+  }, { passive: true });
+</script>
+</body>
+</html>
